@@ -13,6 +13,7 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
   const application = await Application.findOne({
     _id: applicationId,
     recruiter: req.user._id,
+    status: { $ne: 'withdrawn' },
   })
     .populate('candidate', 'name email')
     .populate('job', 'title companyName');
@@ -33,14 +34,24 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
     notes,
   });
 
-  if (application.status !== 'interview') {
-    application.status = 'interview';
-    application.statusHistory.push({
-      status: 'interview',
-      changedBy: req.user._id,
-      note: `Interview scheduled (${round})`,
-    });
-    await application.save();
+  // Do not restore a withdrawn application if a withdrawal races scheduling.
+  const updated = await Application.findOneAndUpdate(
+    { _id: application._id, recruiter: req.user._id, status: { $ne: 'withdrawn' } },
+    application.status === 'interview'
+      ? { $set: { status: 'interview' } }
+      : {
+        $set: { status: 'interview' },
+        $push: { statusHistory: {
+          status: 'interview',
+          changedBy: req.user._id,
+          note: `Interview scheduled (${round})`,
+        } },
+      },
+    { returnDocument: 'after', runValidators: true },
+  );
+  if (!updated) {
+    await Interview.deleteOne({ _id: interview._id, recruiter: req.user._id });
+    throw new ApiError(404, 'Application not found.');
   }
 
   const formattedDate = new Date(scheduledAt).toLocaleString();

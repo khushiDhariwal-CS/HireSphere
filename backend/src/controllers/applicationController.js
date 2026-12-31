@@ -63,8 +63,8 @@ export const applyToJob = asyncHandler(async (req, res) => {
     ],
   });
 
-  job.applicantsCount += 1;
-  await job.save();
+  // Different candidates may apply concurrently; increment the counter atomically.
+  await Job.updateOne({ _id: job._id }, { $inc: { applicantsCount: 1 } });
 
   await createNotification({
     recipient: job.recruiter._id,
@@ -129,6 +129,16 @@ export const getRecruiterApplications = asyncHandler(async (req, res) => {
   const enriched = applications.map((app) => {
     const obj = app.toObject();
     obj.candidateProfile = app.candidate ? profileMap.get(app.candidate._id.toString()) || null : null;
+    if (app.status === 'withdrawn') {
+      // A withdrawn application stays in the recruiter's history, but its private
+      // résumé, profile and résumé-derived evaluation are no longer available.
+      obj.resume = null;
+      obj.candidateProfile = null;
+      obj.coverLetter = '';
+      obj.aiMatchScore = null;
+      obj.aiEvaluation = null;
+      if (obj.candidate) obj.candidate = { _id: obj.candidate._id, name: obj.candidate.name };
+    }
     return obj;
   });
 
@@ -138,23 +148,26 @@ export const getRecruiterApplications = asyncHandler(async (req, res) => {
 export const updateApplicationStatus = asyncHandler(async (req, res) => {
   const { status, recruiterNotes, note } = req.body;
 
-  const application = await Application.findOne({
-    _id: req.params.id,
-    recruiter: req.user._id,
-  })
+  // The status predicate and write must be atomic: a recruiter must not reopen
+  // an application that the candidate has withdrawn.
+  const changes = { status };
+  if (recruiterNotes !== undefined) changes.recruiterNotes = recruiterNotes;
+  const application = await Application.findOneAndUpdate(
+    { _id: req.params.id, recruiter: req.user._id, status: { $ne: 'withdrawn' } },
+    {
+      $set: changes,
+      $push: { statusHistory: {
+        status,
+        changedBy: req.user._id,
+        note: note || `Status updated to ${status}`,
+      } },
+    },
+    { returnDocument: 'after', runValidators: true },
+  )
     .populate('candidate', 'name email')
     .populate('job', 'title companyName');
 
   if (!application) throw new ApiError(404, 'Application not found.');
-
-  application.status = status;
-  if (recruiterNotes !== undefined) application.recruiterNotes = recruiterNotes;
-  application.statusHistory.push({
-    status,
-    changedBy: req.user._id,
-    note: note || `Status updated to ${status}`,
-  });
-  await application.save();
 
   await createNotification({
     recipient: application.candidate._id,
@@ -178,6 +191,7 @@ export const reEvaluateApplicationWithAI = asyncHandler(async (req, res) => {
   const application = await Application.findOne({
     _id: req.params.id,
     recruiter: req.user._id,
+    status: { $ne: 'withdrawn' },
   })
     .populate('candidate', 'name')
     .populate('job', 'title description skillsRequired')
@@ -196,9 +210,12 @@ export const reEvaluateApplicationWithAI = asyncHandler(async (req, res) => {
     requiredSkills: application.job.skillsRequired || [],
   });
 
-  application.aiMatchScore = aiEval.aiMatchScore;
-  application.aiEvaluation = aiEval.aiEvaluation;
-  await application.save();
+  const updated = await Application.findOneAndUpdate(
+    { _id: application._id, recruiter: req.user._id, status: { $ne: 'withdrawn' } },
+    { $set: { aiMatchScore: aiEval.aiMatchScore, aiEvaluation: aiEval.aiEvaluation } },
+    { returnDocument: 'after', runValidators: true },
+  );
+  if (!updated) throw new ApiError(404, 'Application not found.');
 
-  res.status(200).json(new ApiResponse(200, { application }, 'AI evaluation refreshed.'));
+  res.status(200).json(new ApiResponse(200, { application: updated }, 'AI evaluation refreshed.'));
 });

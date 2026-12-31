@@ -50,9 +50,14 @@ export const RecruiterApplicants = () => {
   }, [jobId, statusFilter]);
 
   const updateStatus = async (appId, status) => {
-    await api.patch(`/applications/${appId}/status`, { status });
-    toast({ title: `Candidate moved to ${status}`, type: 'success' });
-    loadData();
+    try {
+      await api.patch(`/applications/${appId}/status`, { status });
+      toast({ title: `Candidate moved to ${status}`, type: 'success' });
+    } catch (err) {
+      toast({ title: 'Status update failed', message: err.message, type: 'error' });
+    } finally {
+      loadData();
+    }
   };
 
   const handleScheduleInterview = async (e) => {
@@ -104,6 +109,7 @@ export const RecruiterApplicants = () => {
           <option value="interview">Interview</option>
           <option value="offered">Offered</option>
           <option value="rejected">Rejected</option>
+          <option value="withdrawn">Withdrawn</option>
         </select>
       </Card>
 
@@ -129,13 +135,16 @@ export const RecruiterApplicants = () => {
                     <Badge tone={statusTone(app.status)} className="capitalize">{app.status}</Badge>
                   </div>
                   <p className="text-xs text-slate-500 mt-1">
-                    {app.candidate?.email} · Applied for <strong>{app.job?.title}</strong> on {formatDate(app.createdAt)}
+                    {app.candidate?.email && <>{app.candidate.email} · </>}Applied for <strong>{app.job?.title}</strong> on {formatDate(app.createdAt)}
                   </p>
                   {app.candidateProfile?.headline && (
                     <p className="text-xs text-slate-600 mt-1">{app.candidateProfile.headline}</p>
                   )}
                 </div>
 
+                {app.status === 'withdrawn' ? (
+                  <p className="text-xs text-slate-500">Withdrawn — private application details are no longer available.</p>
+                ) : (
                 <div className="flex flex-wrap items-center gap-2">
                   <Button variant="secondary" size="sm" onClick={() => setSelectedApp(app)}>
                     <FileText className="h-3.5 w-3.5" /> Inspect
@@ -160,6 +169,7 @@ export const RecruiterApplicants = () => {
                     <option value="rejected">Rejected</option>
                   </select>
                 </div>
+                )}
               </div>
 
               {app.aiEvaluation?.summary && (
