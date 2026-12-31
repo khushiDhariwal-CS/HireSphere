@@ -89,7 +89,7 @@ npm run build
 npm audit
 ```
 
-The security regression suite exercises actual loopback HTTP and Socket.IO endpoints with synthetic model fixtures, real JWT handling and temporary private file fixtures. See [verification notes](docs/verification.md) for the audit results and limits. No production deployment was tested.
+The security regression suite exercises actual loopback HTTP and Socket.IO endpoints with synthetic model fixtures, real JWT handling and temporary private file fixtures. The [MongoDB integration workflow](https://github.com/khushiDhariwal-CS/HireSphere/actions/runs/53000994830) additionally ran 10/10 real MongoDB-backed HTTP tests, 11/11 security regressions and a frontend production build successfully. See [verification notes](docs/verification.md) for results, local reproduction steps and limits. No production deployment or external AI/SMTP integration was tested.
 
 ## Project status
 
