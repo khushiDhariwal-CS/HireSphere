@@ -20,7 +20,7 @@ export const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB
+    fileSize: 4 * 1024 * 1024, // Leave room for multipart framing under Vercel’s 4.5 MB cap
     files: 1, fields: 2, fieldSize: 1024
   },
 });

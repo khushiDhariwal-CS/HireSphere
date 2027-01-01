@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { runGeminiDemo } from '../controllers/geminiDemoController.js';
 import {
   analyzeResume,
   matchResumeToJob,
@@ -24,6 +25,8 @@ import {
 const router = Router();
 
 router.use(authenticate, authorizeRoles('candidate'));
+
+router.post('/demo/:tool', runGeminiDemo);
 
 router.post('/resume-analyze', validate(analyzeResumeSchema), analyzeResume);
 router.post('/job-match', validate(matchJobSchema), matchResumeToJob);

@@ -33,7 +33,7 @@ export const ForgotPasswordPage = () => {
         </Link>
         <h2 className="text-xl font-bold text-slate-900">Forgot your password?</h2>
         <p className="mt-1.5 text-sm text-slate-600">
-          Enter your email address and we&apos;ll send you a reset link.
+          Enter your email address to request a reset link. This portfolio demo only sends email to the configured test recipient.
         </p>
 
         {submitted ? (

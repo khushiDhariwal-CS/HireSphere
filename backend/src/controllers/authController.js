@@ -9,7 +9,7 @@ import { generateAccessToken } from '../utils/jwt.js';
 import { sendPasswordResetEmail } from '../services/emailService.js';
 import { env } from '../config/env.js';
 import { disconnectUserSockets } from '../config/socket.js';
-import { isMailerConfigured } from '../config/mailer.js';
+import { isAddressDeliveryEnabled } from '../config/mailer.js';
 
 export const register = asyncHandler(async (req, res) => {
   const { name, email, password, role, companyName } = req.body;
@@ -104,27 +104,38 @@ export const logout = asyncHandler(async (req, res) => {
 
 export const forgotPassword = asyncHandler(async (req, res) => {
   const { email } = req.body;
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email }).select('+resetPasswordExpires');
 
-  if (!user || !isMailerConfigured()) {
+  if (!user || !isAddressDeliveryEnabled(email)) {
     return res.status(200).json(
       new ApiResponse(200, null, 'If that email exists and email delivery is configured, a reset link will be sent.')
     );
   }
 
+  // A reset requested in the past five minutes must not send another email or
+  // invalidate the previous link. Keep the same generic reply for all addresses.
+  if (user.resetPasswordExpires && user.resetPasswordExpires.getTime() > Date.now() + 25 * 60 * 1000) {
+    return res.status(200).json(new ApiResponse(200, null, 'If that email exists and email delivery is configured, a reset link will be sent.'));
+  }
   const rawToken = crypto.randomBytes(32).toString('hex');
   const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
 
-  user.resetPasswordToken = hashedToken;
-  user.resetPasswordExpires = new Date(Date.now() + 30 * 60 * 1000);
-  await user.save({ validateBeforeSave: false });
+  const reserved = await User.updateOne(
+    { _id: user._id, $or: [{ resetPasswordExpires: { $exists: false } }, { resetPasswordExpires: null },
+      { resetPasswordExpires: { $lte: new Date(Date.now() + 25 * 60 * 1000) } }] },
+    { $set: { resetPasswordToken: hashedToken, resetPasswordExpires: new Date(Date.now() + 30 * 60 * 1000) } });
+  if (!reserved.modifiedCount) return res.status(200).json(new ApiResponse(200, null, 'If that email exists and email delivery is configured, a reset link will be sent.'));
 
   const resetUrl = `${env.clientUrl}/reset-password?token=${rawToken}`;
-  await sendPasswordResetEmail({
+  const delivery = await sendPasswordResetEmail({
     to: user.email,
     name: user.name,
     resetUrl,
   });
+  if (!delivery.sent) {
+    await User.updateOne({ _id: user._id, resetPasswordToken: hashedToken },
+      { $unset: { resetPasswordToken: 1, resetPasswordExpires: 1 } });
+  }
 
   res.status(200).json(
     new ApiResponse(

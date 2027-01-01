@@ -5,7 +5,7 @@ import { CandidateProfile } from '../models/CandidateProfile.js';
 import { ApiResponse } from '../utils/ApiResponse.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { storeResume, getResumePath, removeResume } from '../services/privateResumeService.js';
+import { storeResume, readResume, removeResume } from '../services/privateResumeService.js';
 import { extractTextFromBuffer, extractSkillsFromText } from '../services/resumeParserService.js';
 
 export const uploadResume = asyncHandler(async (req, res) => {
@@ -106,8 +106,8 @@ export const downloadResume = asyncHandler(async (req, res, next) => {
   res.set('Cache-Control', 'private, no-store');
   res.set('X-Content-Type-Options', 'nosniff');
   const safeName = String(resume.fileName || 'resume').replace(/[\r\n"\\/]/g, '_');
-  res.download(getResumePath(resume.publicId), safeName, error => {
-    if (error && !res.headersSent) next(new ApiError(404, 'Resume file unavailable.'));
-    else if (error) next(error);
-  });
+  const bytes = await readResume(resume.publicId);
+  res.attachment(safeName);
+  res.type('application/octet-stream');
+  res.send(bytes);
 });

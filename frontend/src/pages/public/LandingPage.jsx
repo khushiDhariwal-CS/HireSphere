@@ -39,9 +39,9 @@ const features = [
   },
   {
     icon: Zap,
-    title: 'Real-Time Notifications',
+    title: 'Application Notifications',
     description:
-      'Stay updated immediately via Socket.IO and email alerts when applications move or interviews are scheduled.',
+      'Stay updated with notifications when applications move or interviews are scheduled.',
   },
   {
     icon: ShieldCheck,
@@ -56,6 +56,7 @@ export const LandingPage = () => {
     <div className="min-h-screen bg-slate-50 flex flex-col">
       <PublicNavbar />
 
+      <div role="note" className="bg-amber-50 text-amber-900 text-center text-sm px-4 py-2">Portfolio demonstration only. Use fictional accounts and sample résumés; do not submit real applicant data.</div>
       <main className="flex-1">
         {/* Hero */}
         <section className="border-b border-slate-200/80 bg-white">
@@ -96,7 +97,7 @@ export const LandingPage = () => {
               Built for every side of the hiring table
             </h2>
             <p className="mt-3 text-slate-600">
-              Thoughtful tools powered by Google Gemini AI—designed to give candidates confidence and recruiters signal.
+              Try Google Gemini on fictional samples; personal inputs use private local career guidance.
             </p>
           </div>
 

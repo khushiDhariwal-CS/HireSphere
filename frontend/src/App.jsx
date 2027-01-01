@@ -21,6 +21,7 @@ import { CandidateResumes } from './pages/candidate/CandidateResumes';
 import { CandidateApplications } from './pages/candidate/CandidateApplications';
 import { CandidateSavedJobs } from './pages/candidate/CandidateSavedJobs';
 import { CandidateInterviews } from './pages/candidate/CandidateInterviews';
+import { GeminiDemoPage } from './pages/candidate/ai/GeminiDemoPage';
 import { ResumeAnalyzerPage } from './pages/candidate/ai/ResumeAnalyzerPage';
 import { JobMatcherPage } from './pages/candidate/ai/JobMatcherPage';
 import { MockInterviewPage } from './pages/candidate/ai/MockInterviewPage';
@@ -82,6 +83,7 @@ export default function App() {
           <Route path="saved-jobs" element={<CandidateSavedJobs />} />
           <Route path="interviews" element={<CandidateInterviews />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="ai/gemini-demo" element={<GeminiDemoPage />} />
           <Route path="ai/resume-analyzer" element={<ResumeAnalyzerPage />} />
           <Route path="ai/job-matcher" element={<JobMatcherPage />} />
           <Route path="ai/mock-interview" element={<MockInterviewPage />} />

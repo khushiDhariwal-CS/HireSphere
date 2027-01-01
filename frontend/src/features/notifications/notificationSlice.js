@@ -24,6 +24,7 @@ const notificationSlice = createSlice({
   },
   reducers: {
     pushRealtimeNotification: (state, action) => {
+      if (state.items.some(item => item._id === action.payload._id)) return;
       state.items.unshift(action.payload);
       state.unreadCount += 1;
     },
