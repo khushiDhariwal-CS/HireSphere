@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { Sparkles, User, Mail, Lock, Building2 } from 'lucide-react';
 import { registerUser, clearAuthError } from '../../features/auth/authSlice';
+import { Brand } from '../../components/common/Brand';
 import { Button } from '../../components/common/Button';
 import { useToast } from '../../hooks/useToast';
 
 export const RegisterPage = () => {
+  const [params] = useSearchParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -16,7 +18,7 @@ export const RegisterPage = () => {
     name: '',
     email: '',
     password: '',
-    role: 'candidate',
+    role: params.get('role') === 'recruiter' ? 'recruiter' : 'candidate',
     companyName: '',
   });
 
@@ -33,15 +35,8 @@ export const RegisterPage = () => {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <Link to="/" className="flex items-center justify-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white shadow-soft">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <span className="text-xl font-bold tracking-tight text-slate-900">
-            HireSphere <span className="text-brand-600">AI</span>
-          </span>
-        </Link>
-        <h2 className="mt-6 text-center text-2xl font-bold tracking-tight text-slate-900">
+        <div className="flex justify-center"><Brand /></div>
+        <h2 className="mt-6 text-center font-display text-3xl font-medium tracking-tight text-slate-900">
           Create your HireSphere account
         </h2>
         <p className="mt-2 text-center text-sm text-slate-600">
@@ -60,6 +55,7 @@ export const RegisterPage = () => {
             </div>
           )}
 
+          <p role="note" className="mb-4 rounded-xl bg-[var(--hs-sand)] p-3 text-sm text-[var(--hs-warning)]">Portfolio demo: use fictional names and email addresses.</p>
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label className="block text-sm font-medium text-slate-700 mb-2">I am joining as a</label>
@@ -68,6 +64,7 @@ export const RegisterPage = () => {
                   <button
                     key={roleOpt}
                     type="button"
+                    aria-pressed={form.role === roleOpt}
                     onClick={() => setForm((f) => ({ ...f, role: roleOpt }))}
                     className={`rounded-xl border px-4 py-2.5 text-sm font-semibold capitalize transition-all ${
                       form.role === roleOpt

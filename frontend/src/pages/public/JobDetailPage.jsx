@@ -138,7 +138,7 @@ export const JobDetailPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-slate-50">
-        {!user && <PublicNavbar />}
+        <PublicNavbar />
         <div className="mx-auto max-w-4xl px-4 py-10 space-y-4">
           <Skeleton className="h-8 w-64" />
           <Skeleton className="h-48 w-full" />
@@ -150,7 +150,7 @@ export const JobDetailPage = () => {
   if (!job) {
     return (
       <div className="min-h-screen bg-slate-50">
-        {!user && <PublicNavbar />}
+        <PublicNavbar />
         <div className="mx-auto max-w-4xl px-4 py-16 text-center">
           <p className="text-slate-600">Job not found.</p>
           <Link to="/jobs" className="text-brand-600 font-semibold mt-2 inline-block">
@@ -163,8 +163,8 @@ export const JobDetailPage = () => {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {!user && <PublicNavbar />}
-      <div className={`mx-auto max-w-4xl ${user ? '' : 'px-4 sm:px-6 py-8'} space-y-6`}>
+      <PublicNavbar />
+      <div className={`mx-auto max-w-[1440px] px-5 py-8 lg:px-12 lg:py-12 space-y-6`}>
         <Link
           to="/jobs"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-900"
@@ -172,16 +172,15 @@ export const JobDetailPage = () => {
           <ArrowLeft className="h-4 w-4" /> Back to Jobs
         </Link>
 
-        <Card>
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-            <div>
+        <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+            <div className="lg:col-span-2">
               <div className="flex items-center gap-2.5 flex-wrap">
                 <span className="text-sm font-semibold text-brand-600">{job.companyName}</span>
                 <Badge tone="brand">{job.workMode}</Badge>
                 <Badge tone="neutral">{job.employmentType}</Badge>
                 <Badge tone="info">{job.experienceLevel}</Badge>
               </div>
-              <h1 className="mt-2 text-2xl font-bold text-slate-900">{job.title}</h1>
+              <h1 className="mt-3 font-display text-4xl sm:text-5xl leading-tight font-medium text-slate-900">{job.title}</h1>
               <div className="mt-3 flex flex-wrap gap-4 text-sm text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
                   <MapPin className="h-4 w-4 text-slate-400" /> {job.location}
@@ -194,8 +193,7 @@ export const JobDetailPage = () => {
                 </span>
               </div>
             </div>
-
-            <div className="flex items-center gap-2.5 shrink-0">
+          <Card padding="p-6" className="space-y-4 bg-brand-50 lg:col-start-2 lg:row-start-2"><h2 className="text-2xl font-bold">Interested?</h2><p className="text-slate-600">Save the role for later, or apply when you’re ready. Use fictional portfolio data only.</p><div className="flex flex-wrap items-center gap-2.5">
               {(!user || user.role === 'candidate') && (
                 <>
                   <Button variant="secondary" onClick={handleToggleSave}>
@@ -217,15 +215,14 @@ export const JobDetailPage = () => {
                 <button
                   onClick={() => setReportOpen(true)}
                   className="p-2.5 rounded-xl border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200"
-                  title="Report job"
+                  title="Report job" aria-label="Report job"
                 >
                   <Flag className="h-4 w-4" />
                 </button>
               )}
             </div>
-          </div>
-
-          <div className="mt-6 pt-6 border-t border-slate-100 space-y-6">
+          </Card>
+          <Card className="space-y-6 lg:col-start-1 lg:row-start-2">
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-3">
                 Required Skills
@@ -243,8 +240,8 @@ export const JobDetailPage = () => {
             </div>
 
             <div>
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                Role Description
+              <h2 className="text-xl font-bold text-slate-900 mb-3">
+                About this role
               </h2>
               <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
                 {job.description}
@@ -253,8 +250,8 @@ export const JobDetailPage = () => {
 
             {job.requirements?.length > 0 && (
               <div>
-                <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-500 mb-2">
-                  Requirements
+                <h2 className="text-xl font-bold text-slate-900 mb-3">
+                  What you’ll bring
                 </h2>
                 <ul className="list-disc pl-5 space-y-1.5 text-sm text-slate-700">
                   {job.requirements.map((r, i) => (
@@ -267,8 +264,8 @@ export const JobDetailPage = () => {
             <div className="text-xs text-slate-400 pt-2">
               Posted {formatDate(job.createdAt)} · Closes {formatDate(job.expiresAt)}
             </div>
-          </div>
-        </Card>
+          </Card>
+        </div>
       </div>
 
       {/* Apply Modal */}

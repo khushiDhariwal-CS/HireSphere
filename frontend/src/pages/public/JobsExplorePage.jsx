@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useSelector } from 'react-redux';
-import { Search, MapPin, Briefcase, Clock, DollarSign } from 'lucide-react';
+import { Search, MapPin, Briefcase, Clock, DollarSign, ArrowRight } from 'lucide-react';
 import api from '../../api/axios';
 import { PublicNavbar } from '../../components/layout/PublicNavbar';
 import { Badge } from '../../components/common/Badge';
@@ -10,213 +9,51 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { Skeleton } from '../../components/common/Skeleton';
 import { formatSalary, timeAgo } from '../../utils/formatters';
 
+const initialFilters = { search: '', workMode: 'all', experienceLevel: 'all', page: 1 };
 export const JobsExplorePage = () => {
-  const { user } = useSelector((state) => state.auth);
-  const [jobs, setJobs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [workMode, setWorkMode] = useState('all');
-  const [experienceLevel, setExperienceLevel] = useState('all');
-  const [page, setPage] = useState(1);
-  const [pagination, setPagination] = useState({ total: 0, pages: 1 });
-
-  const fetchJobs = async (targetPage = page) => {
-    setLoading(true);
-    try {
-      const { data } = await api.get('/jobs', {
-        params: { search, workMode, experienceLevel, page: targetPage, limit: 9 },
-      });
-      setJobs(data.data.jobs);
-      setPagination(data.data.pagination);
-    } catch {
-      setJobs([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [jobs,setJobs] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState('');
+  const [draftSearch,setDraftSearch] = useState('');
+  const [filters,setFilters] = useState(initialFilters);
+  const [pagination,setPagination] = useState({total:0,pages:1});
+  const [retry,setRetry] = useState(0);
 
   useEffect(() => {
-    fetchJobs(1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workMode, experienceLevel]);
+    const controller = new AbortController();
+    setLoading(true); setError('');
+    api.get('/jobs', { params: {...filters, limit:9}, signal:controller.signal })
+      .then(({data}) => { if (!controller.signal.aborted) { setJobs(data.data.jobs || []); setPagination(data.data.pagination || {total:0,pages:1}); } })
+      .catch(() => { if (!controller.signal.aborted) { setError('We couldn’t load opportunities right now. Please try again.'); setJobs([]); } })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [filters,retry]);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    setPage(1);
-    fetchJobs(1);
-  };
+  const reset = () => { setDraftSearch(''); setFilters({...initialFilters}); };
+  const changeFilter = (key,value) => setFilters(prev => ({...prev,[key]:value,page:1}));
+  const active = filters.search || filters.workMode !== 'all' || filters.experienceLevel !== 'all';
 
-  return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      {!user && <PublicNavbar />}
-
-      <div className={`mx-auto w-full max-w-7xl ${user ? '' : 'px-4 sm:px-6 lg:px-8 py-8'}`}>
-        <div className="mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-            Explore Open Opportunities
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Discover curated roles from verified hiring teams.
-          </p>
-        </div>
-
-        {/* Search & Filters */}
-        <form
-          onSubmit={handleSearch}
-          className="mb-8 rounded-2xl border border-slate-200 bg-white p-4 shadow-soft grid grid-cols-1 md:grid-cols-12 gap-3"
-        >
-          <div className="md:col-span-6 relative">
-            <Search className="h-4 w-4 text-slate-400 absolute left-3.5 top-3" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search role, skill (React, Python), or company…"
-              className="w-full rounded-xl border border-slate-200 pl-10 pr-4 py-2 text-sm focus:border-brand-500 focus:outline-none"
-            />
-          </div>
-          <div className="md:col-span-2">
-            <select
-              value={workMode}
-              onChange={(e) => setWorkMode(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white focus:border-brand-500 focus:outline-none"
-            >
-              <option value="all">All Modes</option>
-              <option value="remote">Remote</option>
-              <option value="hybrid">Hybrid</option>
-              <option value="onsite">Onsite</option>
-            </select>
-          </div>
-          <div className="md:col-span-2">
-            <select
-              value={experienceLevel}
-              onChange={(e) => setExperienceLevel(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white focus:border-brand-500 focus:outline-none"
-            >
-              <option value="all">All Levels</option>
-              <option value="entry">Entry</option>
-              <option value="mid">Mid-Level</option>
-              <option value="senior">Senior</option>
-              <option value="lead">Lead</option>
-            </select>
-          </div>
-          <div className="md:col-span-2">
-            <Button type="submit" className="w-full">Search</Button>
-          </div>
-        </form>
-
-        {loading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="rounded-2xl border border-slate-200 bg-white p-6 space-y-3">
-                <Skeleton className="h-5 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-                <Skeleton className="h-16 w-full" />
-              </div>
-            ))}
-          </div>
-        ) : jobs.length === 0 ? (
-          <EmptyState
-            icon={Briefcase}
-            title="No matching jobs found"
-            description="Try adjusting your search keywords or clearing filters."
-            action={
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setSearch('');
-                  setWorkMode('all');
-                  setExperienceLevel('all');
-                  fetchJobs(1);
-                }}
-              >
-                Reset Filters
-              </Button>
-            }
-          />
-        ) : (
-          <>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {jobs.map((job) => (
-                <Link
-                  key={job._id}
-                  to={`/jobs/${job._id}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 shadow-soft hover:border-brand-300 hover:shadow-card transition-all"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-xs font-semibold text-brand-600">{job.companyName}</span>
-                      <Badge tone="brand">{job.workMode}</Badge>
-                    </div>
-                    <h3 className="mt-2 text-base font-bold text-slate-900 group-hover:text-brand-600 transition-colors line-clamp-2">
-                      {job.title}
-                    </h3>
-                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" /> {job.location}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <DollarSign className="h-3.5 w-3.5" /> {formatSalary(job.salaryRange)}
-                      </span>
-                    </div>
-                    <div className="mt-4 flex flex-wrap gap-1.5">
-                      {(job.skillsRequired || []).slice(0, 4).map((skill) => (
-                        <span
-                          key={skill}
-                          className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                    <span className="inline-flex items-center gap-1 capitalize">
-                      <Clock className="h-3.5 w-3.5" /> {timeAgo(job.createdAt)}
-                    </span>
-                    <span className="font-semibold text-brand-600 group-hover:translate-x-0.5 transition-transform">
-                      View Details →
-                    </span>
-                  </div>
-                </Link>
-              ))}
-            </div>
-
-            {pagination.pages > 1 && (
-              <div className="mt-8 flex items-center justify-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => {
-                    const next = page - 1;
-                    setPage(next);
-                    fetchJobs(next);
-                  }}
-                >
-                  Previous
-                </Button>
-                <span className="text-sm text-slate-600 px-3">
-                  Page {page} of {pagination.pages}
-                </span>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= pagination.pages}
-                  onClick={() => {
-                    const next = page + 1;
-                    setPage(next);
-                    fetchJobs(next);
-                  }}
-                >
-                  Next
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
-  );
+  return <div className="min-h-screen flex flex-col bg-slate-50" data-figma-node="3:106">
+    <PublicNavbar/>
+    <main className="mx-auto w-full max-w-[1440px] flex-1 px-5 py-8 lg:px-12 lg:py-12">
+      <div className="mb-7"><h1 className="font-display text-[clamp(2.25rem,4vw,3rem)] leading-tight font-medium tracking-tight">Find work that fits your life.</h1><p className="mt-3 text-[17px] text-slate-600">Look for roles by skill, experience level or work preference.</p></div>
+      <form onSubmit={e=>{e.preventDefault();setFilters(prev=>({...prev,search:draftSearch.trim(),page:1}));}} className="mb-7 grid gap-3 lg:grid-cols-[minmax(0,1fr)_190px_180px_auto]" aria-label="Find jobs">
+        <label className="relative min-w-0"><span className="sr-only">Search roles, skills or companies</span><Search aria-hidden="true" className="absolute left-4 top-4 h-5 w-5 text-slate-500"/><input value={draftSearch} onChange={e=>setDraftSearch(e.target.value)} placeholder="Search role, skills or company" className="h-[52px] w-full rounded-xl border border-slate-200 bg-white pl-12 pr-4 text-[15px]"/></label>
+        <label><span className="sr-only">Work mode</span><select value={filters.workMode} onChange={e=>changeFilter('workMode',e.target.value)} className="h-[52px] w-full rounded-xl border border-slate-200 bg-white px-4 text-[15px]"><option value="all">All work modes</option><option value="remote">Remote</option><option value="hybrid">Hybrid</option><option value="onsite">Onsite</option></select></label>
+        <label><span className="sr-only">Experience level</span><select value={filters.experienceLevel} onChange={e=>changeFilter('experienceLevel',e.target.value)} className="h-[52px] w-full rounded-xl border border-slate-200 bg-white px-4 text-[15px]"><option value="all">All levels</option><option value="entry">Entry</option><option value="mid">Mid-level</option><option value="senior">Senior</option><option value="lead">Lead</option></select></label>
+        <Button type="submit" className="h-[52px]">Search</Button>
+      </form>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold">Explore opportunities</h2><div className="flex flex-wrap items-center gap-3"><span role="status" className="text-sm text-slate-600">{loading ? 'Searching…' : error ? 'Unavailable' : `${pagination.total ?? jobs.length} ${pagination.total === 1 ? 'role' : 'roles'} found`}</span>{active && <Button variant="secondary" size="sm" onClick={reset}>Reset filters</Button>}</div></div>
+      {error ? <div role="alert"><EmptyState icon={Briefcase} title="Couldn’t load jobs" description={error} action={<Button onClick={()=>setRetry(n=>n+1)}>Try again</Button>}/></div> : loading ? <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">{Array.from({length:6},(_,i)=><div key={i} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6"><Skeleton className="h-5 w-3/4"/><Skeleton className="h-4 w-1/2"/><Skeleton className="h-16 w-full"/></div>)}</div> : !jobs.length ? <EmptyState icon={Briefcase} title="No matches right now." description="Try widening your search, or resetting a filter." action={<Button variant="secondary" onClick={reset}>Reset filters</Button>}/> : <>
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{jobs.map(job=><Link key={job._id} to={`/jobs/${job._id}`} className="group flex min-w-0 flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-5 transition-colors hover:border-brand-400 hover:bg-brand-50/30">
+          <div className="flex items-center gap-3"><span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-xl font-bold text-brand-700">{job.companyName?.charAt(0)||'H'}</span><div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold text-slate-600">{job.companyName}</p><Badge tone="brand">{job.workMode}</Badge></div></div>
+          <h3 className="text-xl font-bold break-words group-hover:text-brand-700">{job.title}</h3>
+          <div className="flex flex-wrap gap-3 text-sm text-slate-600"><span className="inline-flex items-center gap-1"><MapPin size={15}/>{job.location}</span><span className="inline-flex items-center gap-1"><DollarSign size={15}/>{formatSalary(job.salaryRange)}</span></div>
+          <div className="flex flex-wrap gap-2">{(job.skillsRequired||[]).slice(0,4).map(skill=><span key={skill} className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{skill}</span>)}</div>
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4"><span className="inline-flex items-center gap-1 text-sm text-slate-600"><Clock size={14}/>{timeAgo(job.createdAt)}</span><span className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-4 text-sm font-semibold text-brand-700">View role <ArrowRight size={15}/></span></div>
+        </Link>)}</div>
+        {pagination.pages>1 && <div className="mt-8 flex items-center justify-center gap-3"><Button variant="secondary" size="sm" disabled={filters.page<=1} onClick={()=>setFilters(f=>({...f,page:f.page-1}))}>Previous</Button><span className="text-sm text-slate-600">Page {filters.page} of {pagination.pages}</span><Button variant="secondary" size="sm" disabled={filters.page>=pagination.pages} onClick={()=>setFilters(f=>({...f,page:f.page+1}))}>Next</Button></div>}
+      </>}
+    </main><footer className="border-t border-slate-200 bg-white px-5 py-6 text-sm text-slate-600 lg:px-12">HireSphere / A more human way to work. · Portfolio demo, fictional data only.</footer>
+  </div>;
 };

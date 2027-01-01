@@ -45,7 +45,7 @@ export const JobMatcherPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Resume vs Job Description Matcher</h1>
+        <h1 className="hs-page-title">Resume vs Job Description Matcher</h1>
         <p className="text-sm text-slate-500 mt-1">
           Measure compatibility before applying and uncover missing keywords.
         </p>

@@ -34,7 +34,7 @@ export const RecruiterAnalytics = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Recruitment Analytics</h1>
+        <h1 className="hs-page-title">Recruitment Analytics</h1>
         <p className="text-sm text-slate-500 mt-1">Track job reach, conversion, and hiring funnel performance.</p>
       </div>
 

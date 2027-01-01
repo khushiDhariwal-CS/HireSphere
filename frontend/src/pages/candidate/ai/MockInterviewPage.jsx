@@ -61,7 +61,7 @@ export const MockInterviewPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">AI Mock Interview</h1>
+        <h1 className="hs-page-title">AI Mock Interview</h1>
         <p className="text-sm text-slate-500 mt-1">
           Practice role-specific questions and receive instant feedback on clarity and technical depth.
         </p>

@@ -38,7 +38,7 @@ export const AdminOverview = () => {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Platform Overview</h1>
+        <h1 className="hs-page-title">Platform Overview</h1>
         <p className="text-sm text-slate-500 mt-1">
           Monitor HireSphere AI health, user growth, and moderation queues.
         </p>

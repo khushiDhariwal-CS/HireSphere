@@ -20,7 +20,7 @@ export const CandidateInterviews = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Interviews</h1>
+        <h1 className="hs-page-title">Interviews</h1>
         <p className="text-sm text-slate-500 mt-1">Your upcoming and past interview sessions.</p>
       </div>
 

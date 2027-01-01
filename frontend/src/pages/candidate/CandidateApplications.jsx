@@ -4,7 +4,7 @@ import { Briefcase } from 'lucide-react';
 import api from '../../api/axios';
 import { Card } from '../../components/common/Card';
 import { Badge, statusTone } from '../../components/common/Badge';
-import { Button } from '../../components/common/Button';
+import { Button, LinkButton } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/EmptyState';
 import { useToast } from '../../hooks/useToast';
 import { formatDate } from '../../utils/formatters';
@@ -13,12 +13,15 @@ export const CandidateApplications = () => {
   const { toast } = useToast();
   const [applications, setApplications] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   const load = () => {
     setLoading(true);
+    setError(false);
     api
       .get('/applications/mine')
       .then((res) => setApplications(res.data.data.applications || []))
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
   };
 
@@ -35,19 +38,17 @@ export const CandidateApplications = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">My Applications</h1>
-        <p className="text-sm text-slate-500 mt-1">Track your progress across every hiring pipeline.</p>
+        <h1 className="hs-page-title">Your applications</h1>
+        <p className="text-sm text-slate-500 mt-1">Keep track of each step without the guesswork.</p>
       </div>
 
-      {!loading && applications.length === 0 ? (
+      {error ? <EmptyState title="Couldn’t load applications" description="Please try again." action={<Button onClick={load}>Try again</Button>} /> : loading ? <p role="status" className="text-slate-600">Loading your applications…</p> : applications.length === 0 ? (
         <EmptyState
           icon={Briefcase}
-          title="No applications yet"
-          description="Explore open roles and submit your first application."
+          title="Nothing to track yet."
+          description="Once you apply, your progress will appear here."
           action={
-            <Link to="/jobs">
-              <Button>Explore Jobs</Button>
-            </Link>
+            <LinkButton to="/jobs">Find jobs</LinkButton>
           }
         />
       ) : (

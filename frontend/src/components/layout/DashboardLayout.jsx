@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   LayoutDashboard,
@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import { logoutUser } from '../../features/auth/authSlice';
 import { fetchNotifications, clearNotifications } from '../../features/notifications/notificationSlice';
+import { Brand } from '../common/Brand';
 import { useSocket } from '../../hooks/useSocket';
 
 const NAV_BY_ROLE = {
@@ -41,14 +42,8 @@ const NAV_BY_ROLE = {
       { to: '/candidate/profile', label: 'My Profile', icon: User },
       { to: '/candidate/resumes', label: 'Resumes', icon: FileText },
     ]},
-    { group: 'AI Career Copilot', items: [
-      { to: '/candidate/ai/gemini-demo', label: 'Gemini AI Lab', icon: Sparkles },
-      { to: '/candidate/ai/resume-analyzer', label: 'Resume Analyzer', icon: Sparkles },
-      { to: '/candidate/ai/job-matcher', label: 'Job Matcher', icon: Target },
-      { to: '/candidate/ai/mock-interview', label: 'Mock Interview', icon: MessageSquare },
-      { to: '/candidate/ai/cover-letter', label: 'Cover Letter', icon: Mail },
-      { to: '/candidate/ai/skill-gap', label: 'Skill Gap', icon: TrendingUp },
-      { to: '/candidate/ai/career-roadmap', label: 'Career Roadmap', icon: Compass },
+    { group: 'Career tools', items: [
+      { to: '/candidate/ai', label: 'Career tools', icon: Sparkles },
     ]},
   ],
   recruiter: [
@@ -77,11 +72,19 @@ const NAV_BY_ROLE = {
 export const DashboardLayout = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const { user } = useSelector((state) => state.auth);
   const { unreadCount } = useSelector((state) => state.notifications);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useSocket();
+  useEffect(() => { setSidebarOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const close = e => { if(e.key === 'Escape') setSidebarOpen(false); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [sidebarOpen]);
 
   useEffect(() => {
     if (user) {
@@ -101,26 +104,20 @@ export const DashboardLayout = () => {
   const SidebarContent = () => (
     <div className="flex h-full flex-col bg-white border-r border-slate-200/90">
       <div className="flex h-16 items-center justify-between px-5 border-b border-slate-100">
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-600 text-white">
-            <Sparkles className="h-4 w-4" />
-          </div>
-          <span className="text-base font-bold tracking-tight text-slate-900">
-            HireSphere <span className="text-brand-600">AI</span>
-          </span>
-        </Link>
+        <Brand />
         <button
           onClick={() => setSidebarOpen(false)}
-          className="lg:hidden rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+          aria-label="Close workspace menu" className="lg:hidden grid size-11 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      <div className="px-5 pt-4"><span className="hs-tag capitalize">{user?.role} space</span></div>
+      <nav aria-label="Workspace navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
         {navGroups.map((group) => (
           <div key={group.group}>
-            <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <p className="px-3 mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
               {group.group}
             </p>
             <div className="space-y-1">
@@ -133,7 +130,7 @@ export const DashboardLayout = () => {
                     end={item.end}
                     onClick={() => setSidebarOpen(false)}
                     className={({ isActive }) =>
-                      `flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                      `flex items-center gap-3 min-h-11 rounded-xl px-3 py-2 text-sm font-semibold transition-colors ${
                         isActive
                           ? 'bg-brand-50 text-brand-700'
                           : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
@@ -174,7 +171,7 @@ export const DashboardLayout = () => {
   return (
     <div className="min-h-screen bg-slate-50 flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 fixed inset-y-0 left-0 z-30">
+      <aside className="hidden lg:block w-[240px] shrink-0 fixed inset-y-0 left-0 z-30">
         <SidebarContent />
       </aside>
 
@@ -192,12 +189,12 @@ export const DashboardLayout = () => {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 backdrop-blur-md px-4 sm:px-6 lg:px-8">
+      <div className="flex-1 lg:pl-[240px] flex flex-col min-w-0">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-slate-50/95 backdrop-blur-md px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+              aria-label="Open workspace menu" aria-expanded={sidebarOpen} className="lg:hidden grid size-11 place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
             >
               <Menu className="h-5 w-5" />
             </button>
@@ -209,8 +206,8 @@ export const DashboardLayout = () => {
           <div className="flex items-center gap-3">
             <Link
               to={notificationsPath}
-              className="relative rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 transition-colors"
-              title="Notifications"
+              className="relative grid size-11 place-items-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50 transition-colors"
+              title="Notifications" aria-label="Notifications"
             >
               <Bell className="h-4 w-4" />
               {unreadCount > 0 && (
@@ -222,7 +219,7 @@ export const DashboardLayout = () => {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto animate-fade-in">
+        <main className="flex-1 p-4 sm:p-6 lg:p-9 max-w-[1440px] w-full mx-auto animate-fade-in">
           <Outlet />
         </main>
       </div>
