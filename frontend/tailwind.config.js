@@ -4,21 +4,19 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['"DM Sans Variable"', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['"Playfair Display Variable"', 'Georgia', 'serif'],
       },
       colors: {
         brand: {
-          50: '#EEF2FF',
-          100: '#E0E7FF',
-          200: '#C7D2FE',
-          300: '#A5B4FC',
-          400: '#818CF8',
-          500: '#6366F1',
-          600: '#4F46E5',
-          700: '#4338CA',
-          800: '#3730A3',
-          900: '#312E81',
+          50: '#E7F3E9', 100: '#D2EBDD', 200: '#BEDFCE', 300: '#9ECBB9',
+          400: '#65A99A', 500: '#398578', 600: '#16665D', 700: '#10594F',
+          800: '#12473F', 900: '#18312E',
+        },
+        slate: {
+          50: '#F6F5EF', 100: '#F0F1EB', 200: '#D9DFD7', 300: '#B7C8BF',
+          400: '#748782', 500: '#516764', 600: '#435B57', 700: '#304A45',
+          800: '#233D39', 900: '#18312E', 950: '#102723',
         },
         surface: {
           50: '#F8FAFC',

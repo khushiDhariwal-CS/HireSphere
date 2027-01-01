@@ -28,7 +28,7 @@ export const GeminiDemoPage = () => {
     finally {setLoading(false);}
   };
   return <div className="space-y-6">
-    <div><h1 className="text-2xl font-bold text-slate-900">Gemini AI Lab</h1><p className="mt-1 text-sm text-slate-500">Explore the seven career tools using built-in fictional examples.</p></div>
+    <div><h1 className="hs-page-title">Gemini AI Lab</h1><p className="mt-1 text-sm text-slate-500">Explore the seven career tools using built-in fictional examples.</p></div>
     <Card className="space-y-4">
       <p className="text-sm text-slate-600">This free-tier demo sends only fixed fictional inputs to Google Gemini. Uploaded résumés, account details and custom answers stay in the app. Google may use demo inputs and outputs to improve its services.</p>
       <label className="block text-sm font-medium text-slate-700" htmlFor="demo-tool">Choose a sample tool</label>

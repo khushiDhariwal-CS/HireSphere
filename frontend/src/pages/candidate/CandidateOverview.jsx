@@ -15,47 +15,39 @@ import { StatCard } from '../../components/common/StatCard';
 import { Card } from '../../components/common/Card';
 import { Badge, statusTone } from '../../components/common/Badge';
 import { DashboardSkeleton } from '../../components/common/Skeleton';
-import { Button } from '../../components/common/Button';
+import { Button, LinkButton } from '../../components/common/Button';
 import { formatDateTime, formatSalary } from '../../utils/formatters';
 
 export const CandidateOverview = () => {
   const { user } = useSelector((state) => state.auth);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     api
       .get('/candidate/dashboard')
       .then((res) => setData(res.data.data))
-      .catch(() => setData(null))
+      .catch(() => { setError(true); setData(null); })
       .finally(() => setLoading(false));
   }, []);
 
   if (loading) return <DashboardSkeleton />;
 
+  if (error) return <Card><h1 className="hs-page-title">Couldn’t load your workspace.</h1><p role="alert" className="mt-3 text-slate-600">Please refresh and try again. Your account and applications are safe.</p><Button onClick={() => window.location.reload()} className="mt-4">Try again</Button></Card>;
   const stats = data?.stats || {};
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            Welcome back, {user?.name?.split(' ')[0]}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Track your applications, sharpen your resume, and explore AI-matched roles.
-          </p>
-        </div>
-        <div className="flex items-center gap-2.5">
-          <Link to="/candidate/ai/resume-analyzer">
-            <Button variant="secondary" size="sm">
-              <Sparkles className="h-4 w-4 text-brand-600" /> AI Resume Check
-            </Button>
-          </Link>
-          <Link to="/jobs">
-            <Button size="sm">Browse Jobs</Button>
-          </Link>
-        </div>
+      <div><h1 className="hs-page-title">Welcome back, {user?.name?.split(' ')[0] || 'there'}.</h1><p className="mt-2 text-[17px] text-slate-600">Let’s take the next step in your career.</p></div>
+      <div className="grid gap-5 xl:grid-cols-[1.65fr_1fr]" data-figma-node="3:252">
+        <section className="hs-next-step">
+          <span className="hs-tag bg-white">Your next step</span>
+          <h2 className="text-2xl sm:text-[30px] font-bold">{(stats.profileCompleteness ?? 0) < 100 ? 'Build a stronger profile.' : 'Make your next move.'}</h2>
+          <p className="text-slate-600">{(stats.profileCompleteness ?? 0) < 100 ? 'Add your skills and a sample résumé so you can get useful guidance.' : 'Explore relevant jobs and prepare for your next interview.'}</p>
+          <div className="flex flex-wrap gap-3"><LinkButton to="/candidate/profile">Update profile</LinkButton><LinkButton to="/candidate/ai" variant="secondary">Career tools</LinkButton></div>
+        </section>
+        <Card className="space-y-4 shadow-none"><h2 className="text-xl font-bold">Start here</h2><div className="flex flex-wrap gap-3"><LinkButton to="/jobs">Find jobs</LinkButton><LinkButton to="/candidate/applications" variant="secondary">Track applications</LinkButton></div><p className="text-sm text-slate-600">One step at a time, at your own pace.</p></Card>
       </div>
 
       {/* Stats */}
@@ -94,14 +86,15 @@ export const CandidateOverview = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">AI-Recommended Roles</h2>
-            <p className="text-xs text-slate-500">Matched to your profile skills and preferences</p>
+            <h2 className="text-lg font-bold text-slate-900">Recommended roles</h2>
+            <p className="text-xs text-slate-500">Matched to your profile skills and preferences (advisory)</p>
           </div>
           <Link to="/jobs" className="text-sm font-semibold text-brand-600 hover:text-brand-700 inline-flex items-center gap-1">
             View all <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
+        {!data?.recommendedJobs?.length && <Card className="shadow-none"><h3 className="font-bold text-xl">Find work that fits your life.</h3><p className="mt-2 text-sm text-slate-600">We’ll show relevant roles here when matches are available.</p><LinkButton className="mt-4" to="/jobs" variant="secondary">Browse roles</LinkButton></Card>}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {(data?.recommendedJobs || []).map((job) => (
             <Link
@@ -157,7 +150,7 @@ export const CandidateOverview = () => {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-slate-500 py-4">No applications submitted yet.</p>
+            <p className="text-sm text-slate-500 py-4">You haven’t applied to any jobs yet. Explore roles when you’re ready.</p>
           )}
         </Card>
 

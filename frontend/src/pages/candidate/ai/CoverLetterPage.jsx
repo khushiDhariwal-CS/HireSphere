@@ -52,7 +52,7 @@ export const CoverLetterPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">AI Cover Letter Generator</h1>
+        <h1 className="hs-page-title">AI Cover Letter Generator</h1>
         <p className="text-sm text-slate-500 mt-1">
           Generate personalized, role-aligned cover letters in seconds.
         </p>

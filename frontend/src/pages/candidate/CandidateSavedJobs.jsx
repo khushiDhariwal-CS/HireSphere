@@ -32,7 +32,7 @@ export const CandidateSavedJobs = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Saved Jobs</h1>
+        <h1 className="hs-page-title">Saved Jobs</h1>
         <p className="text-sm text-slate-500 mt-1">Roles you bookmarked to revisit or apply later.</p>
       </div>
 

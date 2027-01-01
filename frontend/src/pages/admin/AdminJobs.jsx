@@ -33,7 +33,7 @@ export const AdminJobs = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Job Moderation</h1>
+        <h1 className="hs-page-title">Job Moderation</h1>
         <p className="text-sm text-slate-500 mt-1">Audit, flag, or remove platform job postings.</p>
       </div>
 

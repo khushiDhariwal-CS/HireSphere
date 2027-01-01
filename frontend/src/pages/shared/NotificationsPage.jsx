@@ -18,7 +18,7 @@ export const NotificationsPage = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Notifications</h1>
+          <h1 className="hs-page-title">Notifications</h1>
           <p className="text-sm text-slate-500 mt-1">
             Real-time updates on your applications, interviews, and account.
           </p>

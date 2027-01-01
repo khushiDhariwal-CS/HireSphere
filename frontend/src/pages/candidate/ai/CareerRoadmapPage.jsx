@@ -34,7 +34,7 @@ export const CareerRoadmapPage = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">Personalized Career Roadmap</h1>
+        <h1 className="hs-page-title">Personalized Career Roadmap</h1>
         <p className="text-sm text-slate-500 mt-1">
           Build a phased learning and project plan tailored to your next career milestone.
         </p>

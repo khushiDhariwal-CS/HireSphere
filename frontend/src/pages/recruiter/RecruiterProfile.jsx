@@ -55,7 +55,7 @@ export const RecruiterProfile = () => {
     <form onSubmit={handleSubmit} className="space-y-6 max-w-3xl">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Company & Recruiter Profile</h1>
+          <h1 className="hs-page-title">Company & Recruiter Profile</h1>
           <p className="text-sm text-slate-500 mt-1">Manage how your organization appears to candidates.</p>
         </div>
         <Button type="submit" loading={saving}>Save Changes</Button>
