@@ -1,4 +1,5 @@
-import { getGeminiModel, isGeminiConfigured } from '../config/gemini.js';
+import { isGeminiConfigured } from '../config/gemini.js';
+import { env } from '../config/env.js';
 import { extractSkillsFromText } from './resumeParserService.js';
 
 const parseJsonFromGemini = (rawText) => {
@@ -10,24 +11,57 @@ const parseJsonFromGemini = (rawText) => {
   return JSON.parse(cleaned);
 };
 
-const callGeminiJson = async (prompt, fallbackFn) => {
-  if (!isGeminiConfigured()) {
+// Unpaid Gemini may retain prompts for product improvement. Only the fixed,
+// fictional demo endpoint may opt in. User-supplied profiles and résumés never do.
+const matchesShape = (value, sample) => {
+  if (Array.isArray(sample)) return Array.isArray(value) && value.length <= 30 &&
+    value.every(item => sample.length ? matchesShape(item, sample[0]) : typeof item === 'string');
+  if (sample && typeof sample === 'object') return value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(sample).every(key => matchesShape(value[key], sample[key]));
+  if (typeof sample === 'number') return Number.isFinite(value) && value >= 0 && value <= 100;
+  return typeof value === typeof sample && (typeof value !== 'string' || value.length <= 16000);
+};
+
+const responseSchemaFor = sample => {
+  if (Array.isArray(sample)) return { type:'ARRAY', items: responseSchemaFor(sample[0] ?? '') };
+  if (sample && typeof sample === 'object') return { type:'OBJECT',
+    properties: Object.fromEntries(Object.entries(sample).map(([key,value])=>[key,responseSchemaFor(value)])),
+    required: Object.keys(sample) };
+  return { type: typeof sample === 'number' ? 'NUMBER' : typeof sample === 'boolean' ? 'BOOLEAN' : 'STRING' };
+};
+
+const callGeminiJson = async (prompt, fallbackFn, allowExternal = false) => {
+  if (!allowExternal || !isGeminiConfigured()) {
     return { ...fallbackFn(), aiProvider: 'heuristic-fallback' };
   }
 
   try {
-    const model = getGeminiModel();
-    const result = await model.generateContent(prompt);
-    const text = result.response.text();
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.geminiModel)}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': env.geminiApiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: responseSchemaFor(fallbackFn()), maxOutputTokens: 4096 } }),
+      signal: AbortSignal.timeout(25000),
+    });
+    if (!response.ok) throw Object.assign(new Error('Gemini HTTP failure'), { status: response.status });
+    const payload = await response.json();
+    const text = payload.candidates?.[0]?.content?.parts?.filter(part=>!part.thought)
+      .map(part=>part.text || '').join('') || '';
+    if (!text) throw new Error('Empty model response');
     const parsed = parseJsonFromGemini(text);
+    if (!matchesShape(parsed, fallbackFn())) throw new Error('Invalid model response shape');
     return { ...parsed, aiProvider: 'google-gemini' };
   } catch (error) {
-    console.warn('Gemini request failed; using structured fallback.');
+    // Never log the provider error message: it may contain a URL or secret.
+    const category = Number.isInteger(error?.status) ? `http-${error.status}` :
+      error?.message === 'Invalid model response shape' ? 'invalid-shape' :
+      error instanceof SyntaxError ? 'invalid-json' : ['AbortError','TimeoutError'].includes(error?.name) ? 'timeout' : error?.message === 'Empty model response' ? 'empty-response' : 'provider-failure';
+    console.warn('Gemini request failed; using structured fallback category=' + category);
     return { ...fallbackFn(), aiProvider: 'heuristic-fallback' };
   }
 };
 
-export const analyzeResumeWithAI = async ({ resumeText, targetRole = 'Software Engineer' }) => {
+export const analyzeResumeWithAI = async ({ resumeText, targetRole = 'Software Engineer', allowExternal = false }) => {
   const prompt = `You are an expert technical recruiter and ATS resume reviewer.
 Analyze the following resume for a "${targetRole}" role.
 Return ONLY valid JSON with this exact structure:
@@ -85,10 +119,10 @@ ${resumeText.slice(0, 12000)}
         formatting: 'Use standard section headings and reverse-chronological order for optimal ATS parsing.',
       },
     };
-  });
+  }, allowExternal);
 };
 
-export const matchResumeToJobWithAI = async ({ resumeText, jobTitle, jobDescription, requiredSkills = [] }) => {
+export const matchResumeToJobWithAI = async ({ resumeText, jobTitle, jobDescription, requiredSkills = [], allowExternal = false }) => {
   const prompt = `You are an AI talent matching engine. Compare the candidate resume against the job description.
 Return ONLY valid JSON:
 {
@@ -136,10 +170,10 @@ ${resumeText.slice(0, 8000)}
         'Prepare concrete STAR-method examples for the top 3 job responsibilities',
       ],
     };
-  });
+  }, allowExternal);
 };
 
-export const generateMockInterviewQuestions = async ({ role, experienceLevel = 'mid', skills = [], count = 5 }) => {
+export const generateMockInterviewQuestions = async ({ role, experienceLevel = 'mid', skills = [], count = 5, allowExternal = false }) => {
   const prompt = `Generate ${count} realistic interview questions for a ${experienceLevel}-level ${role} candidate.
 Focus skills: ${skills.join(', ') || 'General engineering & problem solving'}.
 Return ONLY valid JSON:
@@ -195,12 +229,21 @@ Return ONLY valid JSON:
           question: `Why are you interested in a ${role} position right now, and what impact do you want to make in your first 90 days?`,
           whatRecruitersLookFor: 'Role alignment, self-awareness, and proactive execution.',
         },
+        ...[
+          ['Technical', 'Explain how you would validate and handle errors at an API boundary.', 'Input validation, meaningful errors, and test cases.'],
+          ['Technical', 'Describe a trade-off you made while designing a data model.', 'Query patterns, indexes, and consistency.'],
+          ['Behavioral', 'How do you prioritize several urgent tasks with limited time?', 'Clear priorities and communication.'],
+          ['System Design', 'How would you secure access to a multi-user service?', 'Authentication, authorization, and least privilege.'],
+          ['Technical', 'How would you monitor a deployed service and diagnose a slowdown?', 'Metrics, logs, tracing, and verification.'],
+        ].map(([category, question, whatRecruitersLookFor], index) => ({
+          id: index + 6, category, difficulty: 'Medium', question, whatRecruitersLookFor,
+        })),
       ].slice(0, count),
     };
-  });
+  }, allowExternal);
 };
 
-export const evaluateMockInterviewAnswer = async ({ role, question, answer }) => {
+export const evaluateMockInterviewAnswer = async ({ role, question, answer, allowExternal = false }) => {
   const prompt = `Evaluate this candidate's interview answer for a ${role} role.
 Question: "${question}"
 Candidate Answer: "${answer}"
@@ -241,7 +284,7 @@ Return ONLY valid JSON:
       ],
       sampleImprovedAnswer: `In my previous role, we faced a bottleneck where [specific problem]. I took ownership by analyzing [metrics/logs], evaluating two architectural options, and implementing [solution]. As a result, we improved reliability/performance by 35% and documented the pattern for the team.`,
     };
-  });
+  }, allowExternal);
 };
 
 export const generateCoverLetterWithAI = async ({
@@ -251,6 +294,7 @@ export const generateCoverLetterWithAI = async ({
   companyName,
   jobDescription,
   tone = 'professional',
+  allowExternal = false,
 }) => {
   const prompt = `Write a tailored, ${tone} cover letter for ${candidateName} applying for "${jobTitle}" at "${companyName}".
 Return ONLY valid JSON:
@@ -279,10 +323,10 @@ ${resumeText.slice(0, 5000)}
       coverLetter: `Dear Hiring Team at ${companyName},\n\nI am excited to apply for the ${jobTitle} position at ${companyName}. With hands-on experience in ${skillText}, I have consistently delivered reliable, user-centric solutions and collaborated closely with cross-functional teams to ship high-impact products.\n\nWhat draws me to ${companyName} is your commitment to building thoughtful, scalable technology. In my recent work, I focused on writing clean, maintainable code, optimizing performance, and translating complex requirements into intuitive user experiences—skills that directly align with the goals outlined in your ${jobTitle} role.\n\nI would welcome the opportunity to discuss how my background and enthusiasm can contribute to ${companyName}'s continued success. Thank you for your time and consideration.\n\nSincerely,\n${candidateName}`,
       keyHighlightsUsed: skills.length > 0 ? skills : ['Technical execution', 'Cross-functional collaboration', 'Role alignment'],
     };
-  });
+  }, allowExternal);
 };
 
-export const analyzeSkillGapWithAI = async ({ currentSkills = [], resumeText = '', targetRole, jobDescription = '' }) => {
+export const analyzeSkillGapWithAI = async ({ currentSkills = [], resumeText = '', targetRole, jobDescription = '', allowExternal = false }) => {
   const prompt = `Perform a Skill Gap Analysis for a candidate targeting "${targetRole}".
 Current Skills: ${currentSkills.join(', ')}
 Resume Context: ${resumeText.slice(0, 4000)}
@@ -323,7 +367,7 @@ Return ONLY valid JSON:
         'Update your resume with newly acquired skills and measurable project outcomes',
       ],
     };
-  });
+  }, allowExternal);
 };
 
 export const generateCareerRoadmapWithAI = async ({
@@ -331,6 +375,7 @@ export const generateCareerRoadmapWithAI = async ({
   targetRole,
   currentSkills = [],
   timeframeWeeks = 12,
+  allowExternal = false,
 }) => {
   const prompt = `Create a personalized ${timeframeWeeks}-week Career Roadmap from "${currentRole}" to "${targetRole}".
 Current Skills: ${currentSkills.join(', ') || 'Foundational programming'}
@@ -390,7 +435,7 @@ Return ONLY valid JSON:
         },
       ],
     };
-  });
+  }, allowExternal);
 };
 
 export const evaluateCandidateForRecruiterWithAI = async ({

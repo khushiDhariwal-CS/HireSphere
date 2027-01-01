@@ -32,6 +32,10 @@ export const CandidateResumes = () => {
   const handleUpload = async (e) => {
     e.preventDefault();
     if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      toast({ title: 'Upload failed', message: 'File must be 4 MB or smaller.', type: 'error' });
+      return;
+    }
     setUploading(true);
     try {
       const formData = new FormData();
@@ -86,7 +90,7 @@ export const CandidateResumes = () => {
             />
           </div>
           <div className="md:col-span-5">
-            <label className="block text-xs font-medium text-slate-600 mb-1">File (PDF or TXT up to 5MB)</label>
+            <label className="block text-xs font-medium text-slate-600 mb-1">File (PDF or TXT up to 4MB)</label>
             <input
               type="file"
               required

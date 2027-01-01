@@ -72,7 +72,9 @@ Run `npm run seed` from backend. Use the candidate, recruiter or admin addresses
 
 ### Optional integrations
 
-SMTP and external AI are **disabled by default**. Without Gemini enabled, AI tools use a heuristic fallback and are not claims of measured predictive accuracy. Set `ENABLE_EXTERNAL_AI=true` and `GEMINI_API_KEY` only if your users have consented to sending permitted data to the external provider. Never send real résumés or hiring data to external services without appropriate permission. Configure SMTP only if you intend to send emails. Password reset responses never return the reset token to the requester.
+SMTP and external AI are **disabled by default**. The seven normal tools process custom inputs locally with heuristic guidance; only the authenticated Gemini AI Lab can call the external API using fixed fictional examples. Set `ENABLE_EXTERNAL_AI=true` and `GEMINI_API_KEY` for that sandbox. An atomic daily database quota caps demo calls. Gemini free-tier terms prohibit sending personal, sensitive or confidential information.
+
+For optional test email delivery configure a dedicated sender via `RESEND_API_KEY` or SMTP and set `EMAIL_ALLOWED_RECIPIENT` to the single owner-approved address. Other addresses never receive email. Do not expose a general-purpose mailer on a public portfolio prototype. Password reset responses never reveal reset tokens.
 
 The current review version uses private local résumé storage. It does not publish uploads or use public Cloudinary links. For production, use properly isolated, encrypted, access-controlled durable storage and migrate legacy uploaded files separately.
 
@@ -96,3 +98,24 @@ The security regression suite exercises actual loopback HTTP and Socket.IO endpo
 This is a portfolio/development prototype, not a production-ready hiring system. AI scores are advisory: a human must make hiring decisions, and fairness, consent, retention and data protection still need review before use with real applicants.
 
 The source was supplied by the project owner. The review, security hardening, dependency updates, tests and documentation were AI-assisted. No license was supplied with the original archive; no new license or third-party ownership claim is inferred here.
+
+## Vercel portfolio deployment
+
+Use the repository root as the Vercel project root. The Vite production output
+is served statically and the catch-all API function uses a cached MongoDB
+connection. Configure a separate empty Atlas database via a secret
+`MONGODB_URI`, a random `JWT_SECRET` of at least 32 characters, and
+`CLIENT_URL` equal to the deployment's HTTPS origin. Never commit secrets.
+
+The Vercel build uses database-backed private résumé storage and refreshes
+durable notifications every 15 seconds and on focus, rather than depending on
+a single server process. Local development still uses Socket.IO. Resume files
+are limited to 4 MiB to stay below the hosting platform's request limit.
+The API must successfully connect to MongoDB before responding.
+
+Use fictional portfolio data only. SMTP and external AI remain disabled
+unless separately configured and verified. Do not use this prototype for
+actual hiring or upload real applicant information.
+Before sharing the production URL, test health, deep links, sign-in,
+authenticated upload and download, cross-role restrictions, job applications,
+interviews and notifications against the deployed environment.

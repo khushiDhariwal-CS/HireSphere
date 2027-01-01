@@ -10,7 +10,7 @@ import mongoose from 'mongoose';
 process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
 for (const key of Object.keys(process.env)) {
-  if (/^(SMTP_|CLOUDINARY_|GEMINI_API_KEY)/.test(key)) process.env[key] = '';
+  if (/^(SMTP_|CLOUDINARY_|GEMINI_API_KEY|RESEND_API_KEY|EMAIL_ALLOWED_RECIPIENT)/.test(key)) process.env[key] = '';
 }
 const { default: app } = await import('../src/app.js');
 const { initSocket } = await import('../src/config/socket.js');

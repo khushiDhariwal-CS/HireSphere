@@ -272,6 +272,43 @@ test('HTTP restart retains jobs, applications, interviews, and private resume ow
   assert.equal(await (await request('/resumes/' + resume._id + '/download', as(candidate))).text(), fixtureText);
 });
 
+test('all seven career tool endpoints return usable local fallback responses', async () => {
+  const post = async (path, data) => json('/ai/' + path, 200, { ...as(candidate), method: 'POST', data });
+  const { analysis } = await post('resume-analyze', { resumeId: resume._id, targetRole: 'Software Engineer' });
+  assert.equal(analysis.aiProvider, 'heuristic-fallback');
+  assert.ok(Number.isFinite(analysis.overallScore));
+  const { match } = await post('job-match', { resumeId: resume._id, jobId: job._id });
+  assert.equal(match.aiProvider, 'heuristic-fallback');
+  assert.ok(Number.isFinite(match.matchScore));
+  const questions = await post('mock-interview/questions', { role: 'Software Engineer', count: 10, skills: ['React'] });
+  assert.equal(questions.aiProvider, 'heuristic-fallback');
+  assert.equal(questions.questions.length, 10);
+  const { evaluation } = await post('mock-interview/evaluate', {
+    role: 'Software Engineer', question: questions.questions[0].question,
+    answer: 'I reproduced the issue using a synthetic fixture and verified the result with tests.',
+  });
+  assert.ok(Number.isFinite(evaluation.score));
+  const letter = await post('cover-letter', { resumeId: resume._id, jobId: job._id });
+  assert.ok(letter.coverLetter.includes('Hiring Team'));
+  const gap = await post('skill-gap', { resumeId: resume._id, targetRole: 'Software Engineer', jobDescription: 'React and TypeScript' });
+  assert.ok(Number.isFinite(gap.analysis.readinessScore));
+  const { roadmap } = await post('career-roadmap', { targetRole: 'Software Engineer', timeframeWeeks: 12 });
+  assert.equal(roadmap.phases.length, 3);
+  await json('/ai/career-roadmap', 403, { ...as(recruiter), method: 'POST', data: { targetRole: 'Software Engineer' } });
+});
+
+test('Gemini demo only accepts known sample names and never forwards user input', async () => {
+  for (const tool of ['resume','match','questions','evaluation','cover','gap','roadmap']) {
+    const result = await json('/ai/demo/' + tool, 200, { ...as(candidate), method: 'POST',
+      data: { resumeText: 'SENSITIVE-FAKE-MARKER', candidateName: 'PRIVATE-TEST-MARKER' } });
+    assert.equal(result.fictionalDemo, true);
+    assert.equal(result.aiProvider, 'heuristic-fallback');
+    assert.doesNotMatch(JSON.stringify(result), /SENSITIVE-FAKE-MARKER|PRIVATE-TEST-MARKER/);
+  }
+  await json('/ai/demo/unknown', 404, { ...as(candidate), method: 'POST' });
+  await json('/ai/demo/resume', 403, { ...as(recruiter), method: 'POST' });
+});
+
 test('password reset revokes old token and password, logout invalidates new session', async () => {
   const old = candidate.token;
   const raw = crypto.randomBytes(32).toString('hex');

@@ -24,7 +24,11 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   enableExternalAI: process.env.ENABLE_EXTERNAL_AI === 'true',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  email: {
+    resendApiKey: process.env.RESEND_API_KEY || '',
+    allowedRecipient: (process.env.EMAIL_ALLOWED_RECIPIENT || '').trim().toLowerCase(),
+  },
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: Number(process.env.SMTP_PORT) || 587,

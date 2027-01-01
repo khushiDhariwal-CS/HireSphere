@@ -42,6 +42,7 @@ const NAV_BY_ROLE = {
       { to: '/candidate/resumes', label: 'Resumes', icon: FileText },
     ]},
     { group: 'AI Career Copilot', items: [
+      { to: '/candidate/ai/gemini-demo', label: 'Gemini AI Lab', icon: Sparkles },
       { to: '/candidate/ai/resume-analyzer', label: 'Resume Analyzer', icon: Sparkles },
       { to: '/candidate/ai/job-matcher', label: 'Job Matcher', icon: Target },
       { to: '/candidate/ai/mock-interview', label: 'Mock Interview', icon: MessageSquare },
