@@ -6,6 +6,10 @@
 
 HireSphere connects candidates and recruiters through job discovery, applications, interview scheduling and role-specific dashboards. Its career tools provide résumé feedback, skill-gap suggestions, interview practice and advisory job matching.
 
+## Guided interactive demo
+
+Open **Try interactive demo** on the home page, or visit `/demo`. Explore fictional roles, submit a sample application, switch to recruiter view to review, shortlist and schedule a sample interview, then return to see the candidate timeline update. No login, real profile, database writes, AI calls, email or calendar delivery are required for this browser-only tour. Progress is held in memory and resets on refresh. The full authenticated flows remain separate.
+
 ## Features
 
 - Candidate, recruiter and administrator dashboards with JWT-based role checks.
@@ -89,6 +93,7 @@ cd backend
 npm test
 npm audit
 cd ../frontend
+npm test
 npm run build
 npm audit
 ```

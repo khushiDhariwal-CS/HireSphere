@@ -7,6 +7,7 @@ import { DashboardLayout } from './components/layout/DashboardLayout';
 
 // Public
 import { LandingPage } from './pages/public/LandingPage';
+import { InteractiveDemoPage } from './pages/public/InteractiveDemoPage';
 import { JobsExplorePage } from './pages/public/JobsExplorePage';
 import { JobDetailPage } from './pages/public/JobDetailPage';
 import { LoginPage } from './pages/public/LoginPage';
@@ -61,6 +62,7 @@ export default function App() {
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<LandingPage />} />
+        <Route path="/demo" element={<InteractiveDemoPage />} />
         <Route path="/jobs" element={<JobsExplorePage />} />
         <Route path="/jobs/:id" element={<JobDetailPage />} />
         <Route path="/login" element={<LoginPage />} />

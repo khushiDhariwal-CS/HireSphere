@@ -29,7 +29,11 @@ export const LandingPage = () => {
               <LinkButton to="/jobs" size="lg">Find my next role</LinkButton>
               <LinkButton to={recruiterPath} variant="secondary" size="lg">I’m hiring</LinkButton>
             </div>
-            <p className="text-sm text-slate-600">No pressure. Just practical tools for your next step.</p>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 space-y-2">
+              <p className="font-semibold">See both sides of hiring in about a minute.</p>
+              <p className="text-sm text-slate-600">Try the guided, fictional journey without signing in.</p>
+              <LinkButton to="/demo" variant="subtle" size="sm">Try interactive demo <ArrowUpRight size={16} aria-hidden="true"/></LinkButton>
+            </div>
           </div>
 
           <div className="rounded-[28px] bg-brand-50 p-4 sm:p-7 lg:p-[30px]">
