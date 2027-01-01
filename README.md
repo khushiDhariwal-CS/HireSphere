@@ -2,6 +2,8 @@
 
 **A MERN recruitment and career development prototype.**
 
+[Live portfolio demo](https://hiresphere-khushi.vercel.app/) (use fictional data only).
+
 HireSphere connects candidates and recruiters through job discovery, applications, interview scheduling and role-specific dashboards. Its career tools provide résumé feedback, skill-gap suggestions, interview practice and advisory job matching.
 
 ## Features
@@ -10,7 +12,7 @@ HireSphere connects candidates and recruiters through job discovery, application
 - Job listings and filters, saved jobs, application tracking and interview scheduling.
 - Private PDF/TXT résumé uploads, text extraction and skills detection.
 - Real-time notifications with authenticated Socket.IO connections.
-- Optional Gemini-assisted career tools with a local heuristic fallback.
+- Local advisory career tools and a separate Gemini Lab for fictional, predefined scenarios with a local heuristic fallback.
 - Administrative user moderation, job review and reports.
 
 ## Architecture
@@ -20,9 +22,9 @@ HireSphere connects candidates and recruiters through job discovery, application
 | Frontend | React, Vite, Tailwind CSS, Redux Toolkit, React Router, Axios, Recharts |
 | Backend | Node.js, Express, Mongoose, MongoDB |
 | Authentication | JWT bearer tokens, bcrypt, Zod validation |
-| Documents | Private local storage, Multer, PDF parsing |
-| Notifications | Socket.IO, optional Nodemailer SMTP |
-| Career tools | Optional Google Gemini API, deterministic heuristic fallback |
+| Documents | Private MongoDB storage on Vercel; local storage for development; Multer, PDF parsing |
+| Notifications | Durable notifications, Socket.IO locally, optional Resend or SMTP email |
+| Career tools | Deterministic guidance; optional Google Gemini API for fictional Lab scenarios only |
 
 The frontend calls the backend through the Vite development proxy. The backend owns authorization, résumé access, validation, database writes and notification-room membership.
 
@@ -91,7 +93,7 @@ npm run build
 npm audit
 ```
 
-The security regression suite exercises actual loopback HTTP and Socket.IO endpoints with synthetic model fixtures, real JWT handling and temporary private file fixtures. The [MongoDB integration workflow](https://github.com/khushiDhariwal-CS/HireSphere/actions/runs/53000994830) additionally ran 10/10 real MongoDB-backed HTTP tests, 11/11 security regressions and a frontend production build successfully. See [verification notes](docs/verification.md) for results, local reproduction steps and limits. No production deployment or external AI/SMTP integration was tested.
+The security regression suite exercises actual loopback HTTP and Socket.IO endpoints with synthetic model fixtures, real JWT handling and temporary private file fixtures. The [MongoDB integration workflow](https://github.com/khushiDhariwal-CS/HireSphere/actions/runs/53000994830) additionally ran 10/10 real MongoDB-backed HTTP tests, 11/11 security regressions and a frontend production build successfully. See [verification notes](docs/verification.md) for results, local reproduction steps and limits. Those earlier workflow results predate the Vercel deployment. The upgraded version subsequently passed 15 security/provider tests and 12 MongoDB integration tests, plus frontend and Vercel builds.
 
 ## Project status
 
@@ -113,9 +115,7 @@ a single server process. Local development still uses Socket.IO. Resume files
 are limited to 4 MiB to stay below the hosting platform's request limit.
 The API must successfully connect to MongoDB before responding.
 
-Use fictional portfolio data only. SMTP and external AI remain disabled
-unless separately configured and verified. Do not use this prototype for
-actual hiring or upload real applicant information.
+Use fictional portfolio data only. The hosted Gemini Lab is configured for fictional predefined scenarios; during verification the free-tier provider returned HTTP 503, so the local fallback was used. Reset-email delivery was verified to a restricted owner test recipient; broader delivery requires a verified sender domain and additional abuse safeguards. Do not use this prototype for actual hiring or upload real applicant information.
 Before sharing the production URL, test health, deep links, sign-in,
 authenticated upload and download, cross-role restrictions, job applications,
 interviews and notifications against the deployed environment.
