@@ -10,6 +10,15 @@ test('search supports skill, company, location, mixed case and empty states', ()
   assert.equal(filterDemoJobs('').length, 3);
   assert.equal(filterDemoJobs('no results').length, 0);
 });
+test('search combines all terms across job attributes regardless of order or whitespace', () => {
+  assert.deepEqual(filterDemoJobs('React Remote').map(job => job.id), ['frontend']);
+  assert.deepEqual(filterDemoJobs(' REMOTE   react ').map(job => job.id), ['frontend']);
+  assert.deepEqual(filterDemoJobs('MongoDB Hybrid').map(job => job.id), ['backend']);
+  assert.deepEqual(filterDemoJobs('Figma Internship Remote').map(job => job.id), ['design']);
+  assert.deepEqual(filterDemoJobs('React Hybrid'), []);
+  assert.deepEqual(filterDemoJobs('React unknown'), []);
+  assert.equal(filterDemoJobs('   ').length, 3);
+});
 test('applying creates an immutable application and prevents duplicates', () => {
   const initial = createDemoState();
   const applied = act(initial, 'apply');
