@@ -48,6 +48,9 @@ jobs:
         env:
           HIRESPHERE_TEST_MONGODB_URI: mongodb://127.0.0.1:27017/hiresphere_demo
         run: node --test test/mongodb.integration.js
+      - name: Frontend interactive demo state tests
+        working-directory: frontend
+        run: npm test
       - name: Frontend production build
         working-directory: frontend
         run: npm run build
