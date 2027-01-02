@@ -21,8 +21,11 @@ export function matchingSkills(job) {
 }
 
 export function filterDemoJobs(search) {
-  const query = search.trim().toLowerCase();
-  return demoJobs.filter(job => [job.title, job.company, job.location, job.type, ...job.skills].join(' ').toLowerCase().includes(query));
+  const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return demoJobs.filter(job => {
+    const searchable = [job.title, job.company, job.location, job.type, ...job.skills].join(' ').toLowerCase();
+    return terms.every(term => searchable.includes(term));
+  });
 }
 
 export function demoReducer(state, action) {
